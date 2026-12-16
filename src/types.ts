@@ -20,15 +20,128 @@ export interface ProviderInfo {
   isCustom?: boolean;
 }
 
+export type CloudSyncProvider =
+  | "webdav"
+  | "http"
+  | "cloudflare"
+  | "github_gist"
+  | "self_hosted";
+
+export interface SelfHostedSyncStatus {
+  connected: boolean;
+  connecting: boolean;
+  latestSeq: number;
+  lastError: string | null;
+}
+
+export interface SelfHostedDeviceInfo {
+  deviceId: string;
+  deviceName: string;
+  platform: string;
+  createdAtMs: number;
+  lastSeenMs: number;
+  current: boolean;
+}
+
+export interface BrowserBridgeConfig {
+  enabled: boolean;
+  port: number;
+  token: string;
+  maxAgentSteps: number;
+  requireApprovalForSensitive: boolean;
+}
+
+export interface BrowserBridgeStatus {
+  supported: boolean;
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  connectedClients: number;
+  lastError: string | null;
+  extensionDir: string | null;
+}
+
+export interface BrowserBridgeUpdateResponse {
+  snapshot: ManagerSnapshot;
+  status: BrowserBridgeStatus;
+}
+
+export type ImChannelKind = "wechat_ilink" | "qq_bot";
+export type ImChannelTargetKind = "group" | "direct";
+export type ImChannelReplyMode = "summary" | "all";
+
+export interface ImChannelConfig {
+  id: string;
+  name: string;
+  kind: ImChannelKind;
+  enabled: boolean;
+  targetKind: ImChannelTargetKind;
+  targetGroupId?: string | null;
+  targetAccount?: AccountKey | null;
+  replyMode: ImChannelReplyMode;
+  allowAllSenders: boolean;
+  allowedSenders: string[];
+  wechatBaseUrl: string;
+  wechatBotToken: string;
+  wechatBotId: string;
+  wechatUserId: string;
+  wechatUpdatesBuf: string;
+  qqAppId: string;
+  qqClientSecret: string;
+  qqSandbox: boolean;
+}
+
+export interface ImChannelRuntimeStatus {
+  id: string;
+  running: boolean;
+  connected: boolean;
+  stateLabel: string;
+  lastError: string | null;
+  lastInboundAtMs: number | null;
+  lastSenderId: string | null;
+  handledCount: number;
+}
+
+export interface ImChannelSaveResponse {
+  snapshot: ManagerSnapshot;
+  statuses: ImChannelRuntimeStatus[];
+}
+
+export interface ImWechatQrStartResult {
+  qrcode: string;
+  qrSvgDataUrl: string;
+  qrcodeUrl: string;
+  baseUrl: string;
+}
+
+export interface ImWechatQrPollResult {
+  status: string;
+  botToken: string | null;
+  botId: string | null;
+  userId: string | null;
+  baseUrl: string | null;
+  message: string | null;
+}
+
 export interface WebDavConfig {
+  provider?: CloudSyncProvider;
   url: string;
   username: string;
   password: string;
   filename: string;
+  authHeaderName?: string;
+  authToken?: string;
+  gistId?: string;
+  slotId?: string;
   autoSyncEnabled?: boolean;
   autoPullOnStartup?: boolean;
+  autoPushOnAuth?: boolean;
+  autoPullOnResume?: boolean;
   autoPushIntervalMins?: number;
   autoIncludeProxy?: boolean;
+  syncDeviceId?: string;
+  syncEventsCursor?: number;
+  syncRealtimeEnabled?: boolean;
   syncPassphrase?: string;
   lastSyncAtMs?: number;
   lastRemoteExportedAtMs?: number;
@@ -73,6 +186,82 @@ export interface RelayProxyConfig {
   nodeId?: string | null;
   manualUrl?: string | null;
   bypassTun?: boolean;
+  enableIpv6?: boolean;
+}
+
+export type ComputerUseApprovalMode = "always_ask" | "auto_gui_ask_shell" | "auto_all";
+
+export interface ComputerUseSettings {
+  enabled: boolean;
+  approvalMode: ComputerUseApprovalMode;
+  maxSteps: number;
+  appBlocklist: string[];
+  appAllowlist: string[];
+  allowRemoteControl?: boolean;
+  localBrainAgentId?: string | null;
+}
+
+export interface RemoteHostPresence {
+  deviceId: string;
+  deviceName: string;
+  platform: string;
+  remoteControlEnabled: boolean;
+  hostedAgentIds: string[];
+  lastSeenMs: number;
+}
+
+export interface DesktopPermissionStatus {
+  screenRecording: boolean;
+  accessibility: boolean;
+  platform: string;
+}
+
+export interface DesktopControlProgressPayload {
+  active: boolean;
+  step: number;
+  maxSteps: number;
+  action: string;
+  targetName: string;
+}
+
+export type McpTransportKind = "stdio" | "http";
+
+export interface McpServerConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+  transport: McpTransportKind;
+  command: string;
+  args: string[];
+  url: string;
+  bearerToken?: string;
+}
+
+export interface LocalMcpServerConfig {
+  enabled: boolean;
+  port: number;
+  token: string;
+}
+
+export interface LocalMcpStatus {
+  supported: boolean;
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  token: string;
+  endpoint: string;
+  lastError?: string | null;
+}
+
+export interface McpDiscoveredToolInfo {
+  name: string;
+  description: string;
+}
+
+export interface McpToolTestResult {
+  ok: boolean;
+  tools: McpDiscoveredToolInfo[];
+  error?: string | null;
 }
 
 export interface AppSettings {
@@ -80,9 +269,12 @@ export interface AppSettings {
   globalShortcut: string;
   autoApprove: boolean;
   isolateSameProxyKeepAlive: boolean;
+  maxWarmDesktopViews?: number;
+  idleReclaimMins?: number;
   silentSyncIntervalMins: number;
   enableProtocolTransport?: boolean;
   uiZoomPercent?: number;
+  downloadDirectory?: string;
   replyNotificationEnabled?: boolean;
   replySoundEnabled?: boolean;
   replySoundPreset?: string;
@@ -90,12 +282,29 @@ export interface AppSettings {
   replySoundCustomName?: string | null;
   replySoundCustomDataUrl?: string | null;
   notifyOnlyWhenBackground?: boolean;
+  aiNoteAccessEnabled?: boolean;
   relayProxy?: RelayProxyConfig;
   webdav?: WebDavConfig;
+  browserBridge?: BrowserBridgeConfig;
+  computerUse?: ComputerUseSettings;
+  imChannels?: ImChannelConfig[];
+  mcpServers?: McpServerConfig[];
+  localMcp?: LocalMcpServerConfig;
+  providerOrder?: string[];
+}
+
+export type AppearanceDensity = "comfortable" | "compact";
+
+export interface AppearanceConfig {
+  accent: string;
+  density: AppearanceDensity;
+  glassBlurPx: number;
+  reduceMotion: boolean;
+  performanceMode: boolean;
 }
 
 export interface AiReplyNotificationPayload {
-  kind: "direct" | "group" | "test";
+  kind: "direct" | "group" | "alert" | "test";
   title: string;
   body: string;
   providerId: string | null;
@@ -104,6 +313,7 @@ export interface AiReplyNotificationPayload {
   playSound: boolean;
   showPopup: boolean;
   onlyWhenBackground: boolean;
+  windowFocused?: boolean;
 }
 
 export interface ProxyTestResult {
@@ -149,6 +359,7 @@ export interface ProxyPool {
   subscriptionNodes?: SubscriptionNode[];
   subscriptionUpdatedAtMs?: number | null;
   bypassTun?: boolean;
+  dynamicRotating?: boolean;
 }
 
 export interface CueAgentProfile {
@@ -172,6 +383,7 @@ export interface AccountRecord {
   proxyViaRelay?: boolean;
   proxyPoolId?: string | null;
   proxyPoolNodeId?: string | null;
+  proxySessionNonce?: string | null;
   timezone: string | null;
   avatarUrl: string | null;
   quotaText: string | null;
@@ -213,7 +425,7 @@ export interface GroupMemberRole {
   cueAgentUid?: string | null;
 }
 
-export type GroupWorkflowMode = "parallel" | "review" | "a2a_relay";
+export type GroupWorkflowMode = "parallel" | "review" | "a2a_relay" | "commander";
 
 export interface GroupThreadBinding {
   member: AccountKey;
@@ -234,6 +446,11 @@ export interface ExternalAgentRecord {
   args: string[];
   workdir: string | null;
   createdAtMs: number;
+  providerPreset?: string;
+  supportsVision?: boolean;
+  enableComputerUse?: boolean;
+  hostDeviceId?: string | null;
+  hostDeviceName?: string | null;
 }
 
 export interface SiteAdapterConfig {
@@ -262,10 +479,22 @@ export interface SiteAdaptersSnapshot {
 }
 
 export interface GroupMediaAttachment {
-  kind: "image" | "video" | "file" | string;
+  kind: "image" | "video" | "audio" | "document" | "file" | string;
   url: string;
   mimeType?: string | null;
   name?: string | null;
+  localPath?: string | null;
+  textPreview?: string | null;
+  sizeBytes?: number | null;
+  syncBlobSha256?: string | null;
+}
+
+export interface CachedMediaPayload {
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataBase64: string;
+  textContent?: string | null;
 }
 
 export interface DirectApprovalOption {
@@ -281,6 +510,8 @@ export interface DirectApprovalRequest {
   dispatchId?: string | null;
   displayHint?: string | null;
   messageRevision?: number | null;
+  inputMode?: "password" | "text" | string | null;
+  inputPlaceholder?: string | null;
   summary: string;
   options: DirectApprovalOption[];
 }
@@ -290,6 +521,40 @@ export interface DirectUploadAttachment {
   mimeType: string;
   dataBase64: string;
   size: number;
+  localPath?: string;
+}
+
+export interface PickedLocalAttachment {
+  name: string;
+  mimeType: string;
+  size: number;
+  isBinary: boolean;
+  textContent?: string;
+  dataBase64?: string;
+  previewDataUrl?: string;
+  localPath?: string;
+}
+
+export type AiNoteActionKind = "create" | "append" | "replace" | "delete" | "read";
+
+export type AiNoteActionStatus =
+  | "executed"
+  | "pending_approval"
+  | "rejected"
+  | "undone"
+  | "error";
+
+export interface AiNoteActionRecord {
+  id: string;
+  kind: AiNoteActionKind;
+  status: AiNoteActionStatus;
+  noteId?: string | null;
+  title: string;
+  content?: string;
+  tags?: string[];
+  pinned?: boolean | null;
+  summary?: string | null;
+  error?: string | null;
 }
 
 export interface GroupChatMessage {
@@ -307,6 +572,16 @@ export interface GroupChatMessage {
   autoRoutedChannel?: string | null;
   media?: GroupMediaAttachment[];
   pendingApproval?: DirectApprovalRequest | null;
+  noteActions?: AiNoteActionRecord[];
+  replyToId?: string | null;
+  task?: {
+    userMsgId: string;
+    kind: "reply" | "a2a_relay" | "commander_plan" | "commander_worker" | "commander_summary";
+    submissionUnconfirmed?: boolean;
+    dotReceipt?: object;
+    awaitDispatch?: boolean;
+    hasDispatch?: boolean;
+  };
 }
 
 export interface GroupChatRecord {
@@ -320,7 +595,20 @@ export interface GroupChatRecord {
   memberRoles: GroupMemberRole[];
   workflowMode?: GroupWorkflowMode;
   maxRelayHops?: number;
+  commander?: AccountKey | null;
   threadBindings?: GroupThreadBinding[];
+  crossMemberContext?: boolean;
+}
+
+export interface NoteRecord {
+  id: string;
+  title: string;
+  content: string;
+  tags?: string[];
+  pinned: boolean;
+  sourceLabel?: string | null;
+  createdAtMs: number;
+  updatedAtMs: number;
 }
 
 export interface CueDirectChatRecord {
@@ -356,6 +644,7 @@ export interface ManagerSnapshot {
   globalShortcutActive: boolean;
   globalShortcutError: string | null;
   groupChats: GroupChatRecord[];
+  historyStarts?: Record<string, number>;
   activeGroupId: string | null;
   externalAgents: ExternalAgentRecord[];
   cueDirectChats?: CueDirectChatRecord[];
@@ -369,6 +658,11 @@ export interface ManagerSnapshot {
   protocolCaptureEnabled?: boolean;
   customProviders?: CustomProviderRecord[];
   promptTemplates?: PromptTemplate[];
+  notes?: NoteRecord[];
+  selfHostedSyncStatus?: SelfHostedSyncStatus;
+  localDeviceId?: string;
+  localDeviceName?: string;
+  remoteHosts?: RemoteHostPresence[];
 }
 
 export interface UpdateCheckResult {
@@ -420,6 +714,7 @@ export interface SyncImportSummary {
   skippedCookieAccounts: number;
   mergedGroups: number;
   mergedExternalAgents: number;
+  mergedProxyPools?: number;
 }
 
 export interface ImportSyncBundleResponse {
@@ -443,6 +738,27 @@ export interface LanSyncShareInfo {
 export interface ScanQrResult {
   content: string;
   cancelled: boolean;
+}
+
+export interface CloudSyncTestResult {
+  ok: boolean;
+  remoteUrl: string;
+  fileExists: boolean;
+  resolvedGistId?: string | null;
+  message: string;
+}
+
+export interface CloudSyncPushResult {
+  remoteUrl: string;
+  resolvedGistId?: string | null;
+  accountCount: number;
+  cookieAccountCount: number;
+  sizeBytes: number;
+}
+
+export interface CloudSyncConfigQrResult {
+  configUri: string;
+  qrSvg: string;
 }
 
 export interface WebDavTestResult {
