@@ -1,11 +1,3 @@
-// src/i18n.ts — versi Bahasa Indonesia (ganti file asli dengan isi ini)
-// Perubahan dari versi upstream:
-// - AppLanguage bertambah "id"
-// - import { indonesian } dari "./locales/id"
-// - translations menjadi peta per bahasa (zh-CN memakai string sumber apa adanya)
-// - loadLanguage() menerima "id" yang tersimpan dan mendeteksi bahasa browser id-ID
-// - t() / tHtml() memakai peta bahasa aktif, bukan hanya saat bahasa = "en"
-
 import { english } from "./locales/en";
 import { indonesian } from "./locales/id";
 
@@ -64,12 +56,22 @@ function interpolate(message: string, values: MessageValue[]): string {
 
 export function t(source: string, ...values: MessageValue[]): string {
   const table = translations[language];
-  const message = language !== "zh-CN" && Object.hasOwn(table, source) ? table[source] : source;
+  const message =
+    language !== "zh-CN" && Object.hasOwn(table, source)
+      ? table[source]
+      : language === "id" && Object.hasOwn(english, source)
+        ? english[source]
+        : source;
   return interpolate(message, values);
 }
 
 export function tHtml(source: string, ...values: MessageValue[]): string {
   const table = translations[language];
-  const message = language !== "zh-CN" && Object.hasOwn(table, source) ? escapeHtml(table[source]) : source;
+  const message =
+    language !== "zh-CN" && Object.hasOwn(table, source)
+      ? escapeHtml(table[source])
+      : language === "id" && Object.hasOwn(english, source)
+        ? escapeHtml(english[source])
+        : source;
   return interpolate(message, values);
 }
